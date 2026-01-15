@@ -1,4 +1,9 @@
+# root lvl .we scripts (testing)
+/*.we   
+# rendered charts
 *.png
 *.svg
 
+
 /target
+SHOW.md

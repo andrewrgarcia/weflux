@@ -1,11 +1,15 @@
-# weflux
+<h1 align="center">weflux</h1>
 
-Minimal DSL-driven flowchart renderer with SVG and PNG output.
+<p align="center">
+  <a href="https://crates.io/crates/weflux"><img src="https://img.shields.io/crates/v/weflux.svg" /></a>
+  <a href="https://github.com/andrewrgarcia/weflux"><img src="https://img.shields.io/github/stars/andrewrgarcia/weflux" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-blue" /></a>
+</p>
 
-`weflux` turns simple text scripts into clean, deterministic flowcharts.  
-It focuses on correctness (fonts, sizing, background) and a small, hackable core.
-
-**Status:** v0.1.0 (technical preview)
+<p align="center">
+  <strong>Minimal DSL-driven flowchart renderer with SVG and PNG output.</strong><br/>
+  Deterministic layout. Clean connectors. Small hackable core.
+</p>
 
 ---
 
@@ -102,6 +106,8 @@ Run:
 weflux pi.we --svg
 ```
 
+<p align="center"> <img alt="weflux example output" src="./assets/pi.png" width="420" /> </p> 
+
 ---
 
 ## Notes
@@ -109,6 +115,8 @@ weflux pi.we --svg
 * `weflux` renders **structure**, it does not execute logic
 * Layout is deterministic and vertical
 * Background is rendered white (no transparency)
+* Connectors are geometry-clipped (no hardcoded offsets)
+* Decision branches render with clearer bifurcation-style edges
 * Edge labels are parsed but not yet rendered
 
 ---
@@ -116,3 +124,4 @@ weflux pi.we --svg
 ## License
 
 MIT © Andrew R. Garcia
+
