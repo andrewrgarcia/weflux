@@ -3,11 +3,42 @@ name = "weflux"
 version = "0.1.0"
 edition = "2021"
 
+description = "Minimal DSL-driven flowchart renderer with SVG and PNG output."
+
+license = "MIT"
+repository = "https://github.com/andrewrgarcia/weflux"
+homepage = "https://github.com/andrewrgarcia/weflux"
+documentation = "https://github.com/andrewrgarcia/weflux"
+readme = "README.md"
+
+authors = ["Andrew R. Garcia"]
+
+keywords = [
+    "flowchart",
+    "diagram",
+    "dsl",
+    "svg",
+    "png"
+]
+
+categories = [
+    "command-line-utilities",
+    "visualization",
+    "graphics"
+]
+
 [dependencies]
-clap = { version = "4.4", features = ["derive"] }
+clap = { version = "4.5", features = ["derive"] }
 svg = "0.14"
 resvg = "0.44"
 usvg = "0.44"
 tiny-skia = "0.11"
 thiserror = "1.0"
 anyhow = "1.0"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "weflux"
+path = "src/main.rs"
