@@ -18,7 +18,7 @@ pub fn render(
 
     let doc = add_background(doc, min_x, min_y, width, height);
     let doc = add_arrow_marker(doc);
-    let doc = add_edges(doc, pos, edges);
+    let doc = add_edges(doc, pos, edges, nodes);
     let doc = add_nodes(doc, nodes);
 
     doc
@@ -79,20 +79,128 @@ fn add_edges(
     mut doc: Document,
     pos: &HashMap<String, (f32, f32)>,
     edges: &[Edge],
+    nodes: &[PositionedNode],
 ) -> Document {
+    let out = outgoing_edges(edges);
+    let kinds = build_kind_lookup(nodes);
+
     for e in edges {
-        let (x1, y1) = pos[&e.from];
-        let (x2, y2) = pos[&e.to];
+        let (sx, sy) = pos[&e.from];
+        let (tx, ty) = pos[&e.to];
+
+        if is_decision_bifurcation(&kinds, &out, &e.from) {
+            doc = draw_decision_edge(doc, e, sx, sy, ty);
+        } else {
+            doc = draw_fallback_edge(doc, sx, sy, tx, ty);
+        }
+    }
+
+    doc
+}
+
+fn outgoing_edges<'a>(edges: &'a [Edge]) -> HashMap<&'a str, Vec<&'a Edge>> {
+    let mut map: HashMap<&str, Vec<&Edge>> = HashMap::new();
+    for e in edges {
+        map.entry(&e.from).or_default().push(e);
+    }
+    map
+}
+
+fn build_kind_lookup(nodes: &[PositionedNode]) -> HashMap<&str, NodeKind> {
+    nodes
+        .iter()
+        .map(|n| (n.node.id.as_str(), n.node.kind.clone()))
+        .collect()
+}
+
+fn is_decision_bifurcation(
+    kinds: &HashMap<&str, NodeKind>,
+    out: &HashMap<&str, Vec<&Edge>>,
+    from: &str,
+) -> bool {
+    matches!(kinds.get(from), Some(NodeKind::Decision))
+        && out.get(from).map(|v| v.len()) == Some(2)
+}
+
+fn draw_fallback_edge(
+    doc: Document,
+    sx: f32,
+    sy: f32,
+    tx: f32,
+    ty: f32,
+) -> Document {
+    doc.add(
+        Line::new()
+            .set("x1", sx)
+            .set("y1", sy + 25.0)
+            .set("x2", tx)
+            .set("y2", ty - 25.0)
+            .set("stroke", "black")
+            .set("marker-end", "url(#arrow)"),
+    )
+}
+
+fn draw_decision_edge(
+    mut doc: Document,
+    e: &Edge,
+    sx: f32,
+    sy: f32,
+    ty: f32,
+) -> Document {
+    let label = e.label.as_deref().unwrap_or("");
+
+    if label == "yes" {
+        // YES → DOWN
+        doc.add(
+            Line::new()
+                .set("x1", sx)
+                .set("y1", sy + 30.0)
+                .set("x2", sx)
+                .set("y2", ty - 25.0)
+                .set("stroke", "black")
+                .set("marker-end", "url(#arrow)"),
+        )
+    } else {
+        // NO → RIGHT
+        let mid_x = sx + 80.0;
 
         doc = doc.add(
             Line::new()
-                .set("x1", x1)
-                .set("y1", y1 + 25.0)
-                .set("x2", x2)
-                .set("y2", y2 - 25.0)
+                .set("x1", sx + 60.0)
+                .set("y1", sy)
+                .set("x2", mid_x)
+                .set("y2", sy)
+                .set("stroke", "black"),
+        );
+
+        doc.add(
+            Line::new()
+                .set("x1", mid_x)
+                .set("y1", sy)
+                .set("x2", mid_x)
+                .set("y2", ty - 25.0)
                 .set("stroke", "black")
                 .set("marker-end", "url(#arrow)"),
-        );
+        )
+    }
+}
+
+
+fn add_nodes(mut doc: Document, nodes: &[PositionedNode]) -> Document {
+    for n in nodes {
+        doc = doc.add(node_shape(n));
+
+        if let Some(label) = &n.node.label {
+            doc = doc.add(
+                Text::new()
+                    .add(svg::node::Text::new(label.clone()))
+                    .set("x", n.x)
+                    .set("y", n.y + 5.0)
+                    .set("text-anchor", "middle")
+                    .set("font-size", 12)
+                    .set("font-family", "DejaVu Sans"),
+            );
+        }
     }
     doc
 }
@@ -146,23 +254,4 @@ fn node_shape(n: &PositionedNode) -> Element {
             .set("stroke", "black")
             .into(),
     }
-}
-
-fn add_nodes(mut doc: Document, nodes: &[PositionedNode]) -> Document {
-    for n in nodes {
-        doc = doc.add(node_shape(n));
-
-        if let Some(label) = &n.node.label {
-            doc = doc.add(
-                Text::new()
-                    .add(svg::node::Text::new(label.clone()))
-                    .set("x", n.x)
-                    .set("y", n.y + 5.0)
-                    .set("text-anchor", "middle")
-                    .set("font-size", 12)
-                    .set("font-family", "DejaVu Sans"),
-            );
-        }
-    }
-    doc
 }
