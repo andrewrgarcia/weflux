@@ -1,70 +1,156 @@
-use crate::ast::NodeKind;
 use crate::layout::PositionedNode;
+use crate::ast::{NodeKind, Edge};
+use std::collections::HashMap;
 use svg::node::element::*;
 use svg::Document;
 
-pub fn render(nodes: &[PositionedNode]) -> Document {
-    let mut doc = Document::new().set("viewBox", (0, 0, 600, 1000));
+pub fn render(
+    nodes: &[PositionedNode],
+    pos: &HashMap<String, (f32, f32)>,
+    edges: &[Edge],
+) -> Document {
+    let (min_x, min_y, width, height) = compute_bounds(nodes);
 
+    let doc = Document::new()
+        .set("viewBox", (min_x, min_y, width, height))
+        .set("width", width)
+        .set("height", height);
+
+    let doc = add_background(doc, min_x, min_y, width, height);
+    let doc = add_arrow_marker(doc);
+    let doc = add_edges(doc, pos, edges);
+    let doc = add_nodes(doc, nodes);
+
+    doc
+}
+
+
+fn compute_bounds(nodes: &[PositionedNode]) -> (f32, f32, f32, f32) {
+    let margin = 40.0;
+
+    let min_x = nodes.iter().map(|n| n.x).fold(f32::INFINITY, f32::min) - 100.0;
+    let max_x = nodes.iter().map(|n| n.x).fold(f32::NEG_INFINITY, f32::max) + 100.0;
+
+    let min_y = nodes.iter().map(|n| n.y).fold(f32::INFINITY, f32::min) - 60.0;
+    let max_y = nodes.iter().map(|n| n.y).fold(f32::NEG_INFINITY, f32::max) + 60.0;
+
+    let width = max_x - min_x + margin;
+    let height = max_y - min_y + margin;
+
+    (min_x, min_y, width, height)
+}
+
+fn add_background(
+    doc: Document,
+    min_x: f32,
+    min_y: f32,
+    width: f32,
+    height: f32,
+) -> Document {
+    doc.add(
+        Rectangle::new()
+            .set("x", min_x)
+            .set("y", min_y)
+            .set("width", width)
+            .set("height", height)
+            .set("fill", "white"),
+    )
+}
+
+fn add_arrow_marker(doc: Document) -> Document {
+    let arrow = Marker::new()
+        .set("id", "arrow")
+        .set("viewBox", "0 0 10 10")
+        .set("refX", 5)
+        .set("refY", 5)
+        .set("markerWidth", 6)
+        .set("markerHeight", 6)
+        .set("orient", "auto")
+        .add(
+            Path::new()
+                .set("d", "M 0 0 L 10 5 L 0 10 z")
+                .set("fill", "black"),
+        );
+
+    doc.add(Definitions::new().add(arrow))
+}
+
+fn add_edges(
+    mut doc: Document,
+    pos: &HashMap<String, (f32, f32)>,
+    edges: &[Edge],
+) -> Document {
+    for e in edges {
+        let (x1, y1) = pos[&e.from];
+        let (x2, y2) = pos[&e.to];
+
+        doc = doc.add(
+            Line::new()
+                .set("x1", x1)
+                .set("y1", y1 + 25.0)
+                .set("x2", x2)
+                .set("y2", y2 - 25.0)
+                .set("stroke", "black")
+                .set("marker-end", "url(#arrow)"),
+        );
+    }
+    doc
+}
+
+fn node_shape(n: &PositionedNode) -> Element {
+    match n.node.kind {
+        NodeKind::Start | NodeKind::End => Circle::new()
+            .set("cx", n.x)
+            .set("cy", n.y)
+            .set("r", 25)
+            .set("fill", "white")
+            .set("stroke", "black")
+            .into(),
+
+        NodeKind::Process => Rectangle::new()
+            .set("x", n.x - 80.0)
+            .set("y", n.y - 25.0)
+            .set("width", 160)
+            .set("height", 50)
+            .set("rx", 8)
+            .set("fill", "white")
+            .set("stroke", "black")
+            .into(),
+
+        NodeKind::Decision => Polygon::new()
+            .set(
+                "points",
+                format!(
+                    "{},{} {},{} {},{} {},{}",
+                    n.x,
+                    n.y - 30.0,
+                    n.x + 60.0,
+                    n.y,
+                    n.x,
+                    n.y + 30.0,
+                    n.x - 60.0,
+                    n.y
+                ),
+            )
+            .set("fill", "white")
+            .set("stroke", "black")
+            .into(),
+
+        NodeKind::Io => Rectangle::new()
+            .set("x", n.x - 80.0)
+            .set("y", n.y - 25.0)
+            .set("width", 160)
+            .set("height", 50)
+            .set("transform", "skewX(-10)")
+            .set("fill", "white")
+            .set("stroke", "black")
+            .into(),
+    }
+}
+
+fn add_nodes(mut doc: Document, nodes: &[PositionedNode]) -> Document {
     for n in nodes {
-        let shape: Element = match n.node.kind {
-            NodeKind::Start | NodeKind::End => {
-                Circle::new()
-                    .set("cx", n.x)
-                    .set("cy", n.y)
-                    .set("r", 25)
-                    .set("fill", "white")
-                    .set("stroke", "black")
-                    .into()
-            }
-
-            NodeKind::Process => {
-                Rectangle::new()
-                    .set("x", n.x - 80.0)
-                    .set("y", n.y - 25.0)
-                    .set("width", 160)
-                    .set("height", 50)
-                    .set("rx", 8)
-                    .set("fill", "white")
-                    .set("stroke", "black")
-                    .into()
-            }
-
-            NodeKind::Decision => {
-                Polygon::new()
-                    .set(
-                        "points",
-                        format!(
-                            "{},{} {},{} {},{} {},{}",
-                            n.x,
-                            n.y - 30.0,
-                            n.x + 60.0,
-                            n.y,
-                            n.x,
-                            n.y + 30.0,
-                            n.x - 60.0,
-                            n.y
-                        ),
-                    )
-                    .set("fill", "white")
-                    .set("stroke", "black")
-                    .into()
-            }
-
-            NodeKind::Io => {
-                Rectangle::new()
-                    .set("x", n.x - 80.0)
-                    .set("y", n.y - 25.0)
-                    .set("width", 160)
-                    .set("height", 50)
-                    .set("transform", "skewX(-10)")
-                    .set("fill", "white")
-                    .set("stroke", "black")
-                    .into()
-            }
-        };
-
-        doc = doc.add(shape);
+        doc = doc.add(node_shape(n));
 
         if let Some(label) = &n.node.label {
             doc = doc.add(
@@ -74,10 +160,9 @@ pub fn render(nodes: &[PositionedNode]) -> Document {
                     .set("y", n.y + 5.0)
                     .set("text-anchor", "middle")
                     .set("font-size", 12)
-                    .set("font-family", "DejaVu Sans")
+                    .set("font-family", "DejaVu Sans"),
             );
         }
     }
-
     doc
 }

@@ -21,8 +21,8 @@ fn main() -> Result<()> {
     let source = fs::read_to_string(&args.input)?;
 
     let flow = parser::parse(&source)?;
-    let positioned = layout::layout(&flow);
-    let svg = render_svg::render(&positioned).to_string();
+    let (positioned, pos) = layout::layout(&flow);
+    let svg = render_svg::render(&positioned, &pos, &flow.edges).to_string();
 
     let stem = args.input.trim_end_matches(".we");
 
