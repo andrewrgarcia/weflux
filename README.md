@@ -106,7 +106,7 @@ Run:
 weflux pi.we --svg
 ```
 
-<p align="center"> <img alt="weflux example output" src="./assets/pi.png" width="420" /> </p> 
+<p align="center"> <img alt="weflux example output" src="https://github.com/user-attachments/assets/4cab488e-6273-4982-bf7e-e03ba3355ff0" width="420" /> </p> 
 
 ---
 
