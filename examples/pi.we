@@ -1,0 +1,18 @@
+weflux Calculate Pi
+
+start "Start"
+
+process init "Set N samples, inside = 0"
+
+process loop "Generate random (x, y) in [-1, 1]"
+
+decision check "x² + y² ≤ 1?"
+
+process inc "inside = inside + 1"
+
+process count "Repeat until N samples"
+
+process calc "pi = 4 * inside / N"
+
+end "Output π"
+
